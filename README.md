@@ -4,6 +4,8 @@ A browser app that shows the current weather like a cheap home weather
 station with a segmented LCD. Plain TypeScript + Vite, no UI framework.
 Weather data comes from [Open-Meteo](https://open-meteo.com/) (free, no API key).
 
+**Live:** https://westwood846.github.io/weather-station/ (deployed by GitHub Actions on every push to `main`)
+
 ```sh
 npm install
 npm run dev        # http://localhost:5173
