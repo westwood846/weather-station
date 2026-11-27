@@ -1,0 +1,108 @@
+:root {
+  /* LCD glass */
+  --glass-light: #d4dcc5;
+  --glass-mid: #c2cdb1;
+  --glass-dark: #adb99c;
+  --seg-on: #1b2219;
+  --seg-off: rgb(27 34 25 / 0.045);
+
+  /* Casing */
+  --case-light: #ecebe6;
+  --case-dark: #bcbbb3;
+  --case-text: #5b5a53;
+  --backdrop-1: #3a3e44;
+  --backdrop-2: #141619;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: radial-gradient(circle at 30% 20%, var(--backdrop-1), var(--backdrop-2));
+  font-family: system-ui, sans-serif;
+}
+
+/* The plastic housing around the screen */
+.device {
+  width: min(100%, 980px);
+  padding: clamp(12px, 3vw, 32px) clamp(12px, 3vw, 32px) clamp(10px, 2vw, 20px);
+  border-radius: clamp(16px, 3vw, 30px);
+  background: linear-gradient(160deg, var(--case-light), var(--case-dark));
+  box-shadow:
+    0 24px 60px rgb(0 0 0 / 0.55),
+    inset 0 2px 0 rgb(255 255 255 / 0.8),
+    inset 0 -3px 0 rgb(0 0 0 / 0.15);
+}
+
+.screen {
+  padding: clamp(4px, 1vw, 10px);
+  border-radius: 10px;
+  background: linear-gradient(165deg, var(--glass-light) 0%, var(--glass-mid) 55%, var(--glass-dark) 100%);
+  box-shadow:
+    inset 0 3px 12px rgb(0 0 0 / 0.35),
+    inset 0 0 0 2px rgb(0 0 0 / 0.25);
+}
+
+.device-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: clamp(8px, 1.5vw, 14px);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--case-text);
+}
+
+.device-label a {
+  color: inherit;
+  letter-spacing: 0.08em;
+  text-transform: none;
+  font-weight: 500;
+}
+
+/* ---- LCD framework styles ---- */
+
+.lcd-panel {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.lcd-text {
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+}
+
+.lcd-seg {
+  color: var(--seg-off);
+  transition: color 120ms linear;
+}
+
+.lcd-seg.on {
+  color: var(--seg-on);
+}
+
+.lcd-seg.on.blink {
+  animation: lcd-blink 1s steps(1, end) infinite;
+}
+
+.lcd-print {
+  color: var(--seg-on);
+}
+
+.lcd-knockout {
+  fill: var(--glass-light);
+}
+
+@keyframes lcd-blink {
+  50% {
+    color: var(--seg-off);
+  }
+}
