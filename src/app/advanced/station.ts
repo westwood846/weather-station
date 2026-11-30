@@ -1,6 +1,7 @@
 import {
   BarGraph,
   Colon,
+  ColumnChart,
   CompassRose,
   Frame,
   Label,
@@ -10,12 +11,16 @@ import {
   SegmentIcon,
 } from '../../lcd';
 import { beaufort, describeWeather, humidityComfort } from '../../weather/conditions';
-import type { CurrentWeather } from '../../weather/openMeteo';
+import { HISTORY_HOURS, type CurrentWeather, type WeatherHistory } from '../../weather/openMeteo';
 import type { Station } from '../station';
 import { TREND_ICON, WEATHER_ICON, type WeatherSymbol } from '../icons';
+import { HISTORY_QUANTITIES, scaleSeries } from './history';
 
 const WEEKDAYS = ['su', 'mo', 'tu', 'we', 'th', 'fr', 'sa'] as const;
 const pad2 = (n: number) => String(n).padStart(2, '0');
+
+/** How long the history graph shows each quantity. */
+const HISTORY_CYCLE_MS = 5000;
 
 /**
  * The advanced weather station's screen layout. Builds the panel from LCD components
@@ -51,8 +56,15 @@ export class AdvancedStation implements Station {
   private readonly pressureUnit: Label;
   private readonly pressureTrend: SegmentIcon;
 
+  private readonly historyChart: ColumnChart;
+  private readonly historyHigh: SegmentDisplay;
+  private readonly historyLow: SegmentDisplay;
+  private readonly historyQuantity: LabelSet;
+  private history: WeatherHistory | null = null;
+  private historyIndex = 0;
+
   constructor(host: Element) {
-    this.panel = new LcdPanel(host, { width: 820, height: 560, label: 'Weather station display' });
+    this.panel = new LcdPanel(host, { width: 820, height: 768, label: 'Weather station display' });
     const caption = { size: 11, letterSpacing: 1, printed: true };
 
     // Current conditions symbol
@@ -138,6 +150,46 @@ export class AdvancedStation implements Station {
     this.pressure = air.add(new SegmentDisplay({ height: 56, digits: 4 }), 16, 44);
     this.pressureUnit = air.add(new Label('hPa', { size: 18 }), 196, 82);
     this.pressureTrend = air.add(new SegmentIcon(TREND_ICON), 240, 38);
+
+    // 24-hour history, cycling through the quantities. Scale limits on the
+    // left, one column per hour, the shown quantity on the right.
+    const past = this.panel.add(new Frame({ width: 788, height: 198, title: 'HISTORY 24H' }), 16, 554);
+    const chartTop = 40;
+    const chartHeight = 120;
+    const scaleDigits = { height: 28, digits: 4 };
+    this.historyHigh = past.add(new SegmentDisplay(scaleDigits), 16, chartTop);
+    this.historyLow = past.add(new SegmentDisplay(scaleDigits), 16, chartTop + chartHeight - scaleDigits.height);
+
+    const chartX = 128;
+    const chartWidth = 500;
+    const columnGap = 4;
+    this.historyChart = past.add(
+      new ColumnChart({ columns: HISTORY_HOURS, levels: 10, width: chartWidth, height: chartHeight, columnGap }),
+      chartX,
+      chartTop,
+    );
+
+    // Hour marks under the columns: column i is (HISTORY_HOURS - 1 - i) hours ago.
+    const pitch = (chartWidth + columnGap) / HISTORY_HOURS;
+    for (const hoursAgo of [18, 12, 6, 0]) {
+      const label = new Label(hoursAgo === 0 ? 'NOW' : `-${hoursAgo}H`, caption);
+      const center = chartX + (HISTORY_HOURS - 1 - hoursAgo) * pitch + (pitch - columnGap) / 2;
+      past.add(label, center - label.width / 2, chartTop + chartHeight + 12);
+    }
+
+    this.historyQuantity = past.add(
+      new LabelSet(
+        [
+          { id: 'temperature', text: 'TEMP °C' },
+          { id: 'humidity', text: 'HUMIDITY %' },
+          { id: 'windSpeed', text: 'WIND km/h' },
+          { id: 'pressure', text: 'PRESSURE hPa' },
+        ],
+        { size: 14, pitch: 34, direction: 'column', letterSpacing: 0.5 },
+      ),
+      652,
+      chartTop + 4,
+    );
   }
 
   /** Lights every segment for a moment, like a real device at power-on. */
@@ -154,6 +206,22 @@ export class AdvancedStation implements Station {
     this.colon.setOn(now.getMilliseconds() < 500);
     this.date.setText(`${pad2(now.getDate())}.${pad2(now.getMonth() + 1)}`);
     this.weekday.select(WEEKDAYS[now.getDay()]);
+
+    const index = Math.floor(now.getTime() / HISTORY_CYCLE_MS) % HISTORY_QUANTITIES.length;
+    if (index !== this.historyIndex || !this.historyQuantity.isOn(HISTORY_QUANTITIES[index].id)) {
+      this.historyIndex = index;
+      this.showHistory();
+    }
+  }
+
+  /** Draws the current quantity of the history graph, or an empty graph without data. */
+  private showHistory(): void {
+    const quantity = HISTORY_QUANTITIES[this.historyIndex].id;
+    this.historyQuantity.select(quantity);
+    const scaled = this.history && scaleSeries(this.history, quantity, this.historyChart.levels);
+    this.historyChart.setHeights(scaled?.heights ?? []);
+    this.historyHigh.setNumber(scaled?.high);
+    this.historyLow.setNumber(scaled?.low);
   }
 
   /** Dashes everywhere: shown before the first reading arrives. */
@@ -164,6 +232,8 @@ export class AdvancedStation implements Station {
     this.windSpeed.setText('--');
     this.pressure.setText('----');
     for (const unit of [this.temperatureUnit, this.humidityUnit, this.windUnit, this.pressureUnit]) unit.setOn(true);
+    this.history = null;
+    this.showHistory();
   }
 
   showError(): void {
@@ -192,6 +262,9 @@ export class AdvancedStation implements Station {
     this.pressure.setNumber(w.pressure);
     this.pressureUnit.setOn(true);
     this.pressureTrend.showOnly(w.pressureTrend ? [w.pressureTrend] : []);
+
+    this.history = w.history;
+    this.showHistory();
 
     this.panel.setLabel(
       `Temperature ${w.temperature.toFixed(1)} °C, feels like ${w.apparentTemperature.toFixed(1)} °C, ` +

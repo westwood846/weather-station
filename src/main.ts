@@ -19,6 +19,9 @@ let showReadings: ((s: Station) => void) | null = null;
 function mount(v: StationVariant): Station {
   host!.replaceChildren();
   const s = v.create(host!);
+  // Lets the CSS size the device so the whole panel fits the window height.
+  const { width, height } = s.panel.element.viewBox.baseVal;
+  document.documentElement.style.setProperty('--panel-aspect', String(width / height));
   if (import.meta.env.DEV) {
     // Segment LCDs can't have overlapping segments; catch layout mistakes early.
     reportOverlaps(s.panel.element);

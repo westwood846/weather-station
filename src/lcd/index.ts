@@ -11,3 +11,4 @@ export { Label, LabelSet, type LabelOptions, type LabelSetItem, type LabelSetOpt
 export { BarGraph, type BarGraphOptions } from './components/BarGraph';
 export { CompassRose, type CompassRoseOptions } from './components/CompassRose';
 export { Frame, type FrameOptions } from './components/Frame';
+export { ColumnChart, type ColumnChartOptions } from './components/ColumnChart';

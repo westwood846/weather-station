@@ -31,7 +31,8 @@ body {
 
 /* The plastic housing around the screen */
 .device {
-  width: min(100%, 980px);
+  /* As wide as possible while the panel, casing and toggle still fit the window height. */
+  width: min(100%, 980px, (100dvh - 170px) * var(--panel-aspect, 1.46) + 64px);
   padding: clamp(12px, 3vw, 32px) clamp(12px, 3vw, 32px) clamp(10px, 2vw, 20px);
   border-radius: clamp(16px, 3vw, 30px);
   background: linear-gradient(160deg, var(--case-light), var(--case-dark));

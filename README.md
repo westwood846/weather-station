@@ -28,12 +28,13 @@ src/
     svg.ts          SVG/shape helpers
     font.ts         seven-segment character map
     components/     SevenSegmentDigit, SegmentDisplay, Colon, SegmentIcon,
-                    Label, LabelSet, BarGraph, CompassRose, Frame
+                    Label, LabelSet, BarGraph, ColumnChart, CompassRose, Frame
   weather/        Open-Meteo client, location lookup, WMO code mapping
   app/            the stations and their shared icon artwork
     station.ts      Station interface + list of selectable implementations
     classic/        the original screen layout
-    advanced/       the advanced layout (work in progress, started as a copy of classic)
+    advanced/       classic plus a 24-hour history graph that cycles through
+                    temperature, humidity, wind speed and pressure
   main.ts         wiring: clock tick, refresh loop
   style.css       casing + LCD look (on/off colors, blinking)
 ```
