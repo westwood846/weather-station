@@ -144,6 +144,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         layoutWindow()
         window.orderFront(nil)
 
+        // `open -a "Weather Station" --args --open-at-login` sets it up from a script.
+        if CommandLine.arguments.contains("--open-at-login"), SMAppService.mainApp.status != .enabled {
+            do {
+                try SMAppService.mainApp.register()
+            } catch {
+                NSLog("Open at Login failed: \(error.localizedDescription)")
+            }
+        }
+
         setUpStatusItem()
         loadPage()
 

@@ -30,7 +30,7 @@ macos/build.sh --install   # also copy it to ~/Applications
 ```
 
 The menu bar icon (thermometer) sets the station, size and corner, and turns
-on Open at Login. The app asks for your location once and remembers it.
+on Open at Login (from a script: `open -a "Weather Station" --args --open-at-login`). The app asks for your location once and remembers it.
 It bundles a copy of `dist/` and loads it with `?widget`, which hides the page
 around the device and lets the window fit itself to the device. To debug the
 page: Safari → Develop → this Mac → Weather Station.
