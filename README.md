@@ -15,6 +15,9 @@ npm run build      # type-check + production build into dist/
 Location: `?lat=48.14&lon=11.58` in the URL, else browser geolocation, else
 Berlin. Data refreshes every 10 minutes.
 
+The toggle below the device switches between station implementations
+(Classic, Advanced); the choice is remembered in `localStorage`.
+
 ## Layout
 
 ```
@@ -27,7 +30,10 @@ src/
     components/     SevenSegmentDigit, SegmentDisplay, Colon, SegmentIcon,
                     Label, LabelSet, BarGraph, CompassRose, Frame
   weather/        Open-Meteo client, location lookup, WMO code mapping
-  app/            the station: screen layout (station.ts) and icon artwork
+  app/            the stations and their shared icon artwork
+    station.ts      Station interface + list of selectable implementations
+    classic/        the original screen layout
+    advanced/       the advanced layout (work in progress, started as a copy of classic)
   main.ts         wiring: clock tick, refresh loop
   style.css       casing + LCD look (on/off colors, blinking)
 ```
@@ -49,7 +55,7 @@ and scales with the page.
 
 ### Adding a reading to the station
 
-Compose existing components in `src/app/station.ts`:
+Compose existing components in a station's layout, e.g. `src/app/advanced/station.ts`:
 
 ```ts
 const uv = this.panel.add(new Frame({ width: 200, height: 120, title: 'UV INDEX' }), x, y);

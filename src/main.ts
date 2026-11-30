@@ -1,19 +1,68 @@
 import './style.css';
-import { WeatherStation } from './app/station';
+import { STATION_VARIANTS, type Station, type StationVariant } from './app/station';
 import { reportOverlaps } from './lcd';
 import { resolveLocation } from './weather/location';
 import { fetchCurrentWeather } from './weather/openMeteo';
 
 const REFRESH_MS = 10 * 60_000;
+const VARIANT_KEY = 'weather-station:variant';
 
 const host = document.querySelector('#screen');
-if (!host) throw new Error('Missing #screen element');
-const station = new WeatherStation(host);
+const switcher = document.querySelector('#station-switch');
+if (!host || !switcher) throw new Error('Missing #screen or #station-switch element');
 
-if (import.meta.env.DEV) {
-  // Segment LCDs can't have overlapping segments; catch layout mistakes early.
-  reportOverlaps(station.panel.element);
+let variant = loadVariant();
+let station = mount(variant);
+/** Re-applies the current readings, so a newly mounted station shows the same data. */
+let showReadings: ((s: Station) => void) | null = null;
+
+function mount(v: StationVariant): Station {
+  host!.replaceChildren();
+  const s = v.create(host!);
+  if (import.meta.env.DEV) {
+    // Segment LCDs can't have overlapping segments; catch layout mistakes early.
+    reportOverlaps(s.panel.element);
+  }
+  return s;
 }
+
+function loadVariant(): StationVariant {
+  let id: string | null = null;
+  try {
+    id = localStorage.getItem(VARIANT_KEY);
+  } catch {
+    // Storage unavailable: use the default.
+  }
+  return STATION_VARIANTS.find((v) => v.id === id) ?? STATION_VARIANTS[0];
+}
+
+function selectVariant(v: StationVariant): void {
+  if (v === variant) return;
+  variant = v;
+  try {
+    localStorage.setItem(VARIANT_KEY, v.id);
+  } catch {
+    // Not persisted; the choice still applies until reload.
+  }
+  station = mount(v);
+  station.showTime(new Date());
+  showReadings?.(station);
+  renderSwitcher();
+}
+
+const buttons = STATION_VARIANTS.map((v) => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = v.name;
+  button.addEventListener('click', () => selectVariant(v));
+  return button;
+});
+switcher.append(...buttons);
+
+function renderSwitcher(): void {
+  STATION_VARIANTS.forEach((v, i) => buttons[i].setAttribute('aria-pressed', String(v === variant)));
+}
+renderSwitcher();
 
 async function start(): Promise<void> {
   await station.selfTest(1500);
@@ -22,7 +71,8 @@ async function start(): Promise<void> {
   tick();
   setInterval(tick, 250);
 
-  station.showNoData();
+  showReadings = (s) => s.showNoData();
+  showReadings(station);
   const location = await resolveLocation();
 
   let lastUpdate = 0;
@@ -33,12 +83,17 @@ async function start(): Promise<void> {
     if (inFlight) return;
     inFlight = true;
     try {
-      station.showWeather(await fetchCurrentWeather(location));
+      const weather = await fetchCurrentWeather(location);
+      showReadings = (s) => s.showWeather(weather);
+      showReadings(station);
       hasData = true;
       lastUpdate = Date.now();
     } catch (error) {
       console.error(error);
-      if (!hasData) station.showError();
+      if (!hasData) {
+        showReadings = (s) => s.showError();
+        showReadings(station);
+      }
     } finally {
       inFlight = false;
     }
