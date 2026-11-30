@@ -18,6 +18,23 @@ Berlin. Data refreshes every 10 minutes.
 The toggle below the device switches between station implementations
 (Classic, Advanced); the choice is remembered in `localStorage`.
 
+## macOS desktop widget
+
+`macos/` wraps the app in a small native Mac app (no Xcode project needed, just
+the command-line tools). It shows the station in a transparent window on the
+desktop: behind all other windows, on every Space, and clicks pass through.
+
+```sh
+macos/build.sh             # -> macos/build/Weather Station.app
+macos/build.sh --install   # also copy it to ~/Applications
+```
+
+The menu bar icon (thermometer) sets the station, size and corner, and turns
+on Open at Login. The app asks for your location once and remembers it.
+It bundles a copy of `dist/` and loads it with `?widget`, which hides the page
+around the device and lets the window fit itself to the device. To debug the
+page: Safari → Develop → this Mac → Weather Station.
+
 ## Layout
 
 ```

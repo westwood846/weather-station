@@ -7,6 +7,11 @@ import { fetchCurrentWeather } from './weather/openMeteo';
 const REFRESH_MS = 10 * 60_000;
 const VARIANT_KEY = 'weather-station:variant';
 
+const params = new URLSearchParams(window.location.search);
+/** `?widget`: embedded in the macOS desktop widget (see macos/), no page chrome around the device. */
+const widgetMode = params.has('widget');
+if (widgetMode) document.documentElement.classList.add('widget');
+
 const host = document.querySelector('#screen');
 const switcher = document.querySelector('#station-switch');
 if (!host || !switcher) throw new Error('Missing #screen or #station-switch element');
@@ -29,12 +34,15 @@ function mount(v: StationVariant): Station {
   return s;
 }
 
+/** `?station=<id>` wins over the choice remembered in this browser. */
 function loadVariant(): StationVariant {
-  let id: string | null = null;
-  try {
-    id = localStorage.getItem(VARIANT_KEY);
-  } catch {
-    // Storage unavailable: use the default.
+  let id = params.get('station');
+  if (id === null) {
+    try {
+      id = localStorage.getItem(VARIANT_KEY);
+    } catch {
+      // Storage unavailable: use the default.
+    }
   }
   return STATION_VARIANTS.find((v) => v.id === id) ?? STATION_VARIANTS[0];
 }
@@ -43,7 +51,8 @@ function selectVariant(v: StationVariant): void {
   if (v === variant) return;
   variant = v;
   try {
-    localStorage.setItem(VARIANT_KEY, v.id);
+    // The widget keeps its own setting; don't change the browser's.
+    if (!widgetMode) localStorage.setItem(VARIANT_KEY, v.id);
   } catch {
     // Not persisted; the choice still applies until reload.
   }
@@ -66,6 +75,28 @@ function renderSwitcher(): void {
   STATION_VARIANTS.forEach((v, i) => buttons[i].setAttribute('aria-pressed', String(v === variant)));
 }
 renderSwitcher();
+
+if (widgetMode) {
+  // Hooks for the native widget: it switches stations without a reload and
+  // sizes its window to the device.
+  const bridge = window as unknown as {
+    weatherStation?: { select(id: string): void };
+    webkit?: { messageHandlers?: { widgetSize?: { postMessage(size: { width: number; height: number }): void } } };
+  };
+  bridge.weatherStation = {
+    select(id) {
+      const v = STATION_VARIANTS.find((candidate) => candidate.id === id);
+      if (v) selectVariant(v);
+    },
+  };
+  const device = document.querySelector('.device');
+  if (device) {
+    new ResizeObserver(() => {
+      const { width, height } = device.getBoundingClientRect();
+      bridge.webkit?.messageHandlers?.widgetSize?.postMessage({ width, height });
+    }).observe(device);
+  }
+}
 
 async function start(): Promise<void> {
   await station.selfTest(1500);
